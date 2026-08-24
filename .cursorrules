@@ -1,0 +1,67 @@
+# Deepfake Face-Swap Detector — Cursor Rules
+
+## What this project is
+A portfolio/learning project: an end-to-end pipeline that detects face-swap
+deepfakes in video, with an honest, well-documented evaluation. This is NOT
+an attempt to beat commercial tools (Reality Defender, Hive, Sensity). The
+bar is "credible, well-scoped, honestly evaluated," not "highest accuracy."
+
+## Non-negotiable tech stack
+- Python 3.11+ for ALL ML/inference code. Do not suggest TensorFlow,
+  TensorFlow.js, or JS-based inference — every reference implementation and
+  pretrained weight in this field is PyTorch. Do not bridge to Node for
+  inference.
+- PyTorch + `timm` for models (Xception / EfficientNet-B0 to start).
+- `facenet-pytorch` (MTCNN) or RetinaFace for face detection/alignment.
+- OpenCV + ffmpeg (via subprocess or `ffmpeg-python`) for video/frame
+  handling — never rely on OpenCV's raw VideoCapture alone for arbitrary
+  user-uploaded video (rotation metadata, weird codecs, variable frame
+  rate all break it silently).
+- FastAPI for the serving layer. Async endpoints. No Flask.
+- Frontend: React/Next.js. Plain fetch calls to the FastAPI backend — no
+  need for a heavy state library at this scale.
+- Training/experiments: Colab or Kaggle notebooks (free GPU). Do not spin
+  up paid cloud GPU instances for MVP training runs.
+
+## Hard rules (violating these invalidates the results)
+1. **Split by video ID / identity before extracting frames, never split by
+   frame.** Frame-level splitting leaks identity across train/test and
+   silently inflates accuracy. This is the #1 thing to check in any
+   data-loading code.
+2. **Train and evaluate on the compressed variant of datasets** (e.g. FF++
+   c23), not raw/pristine. Real-world video is compressed; a model trained
+   only on pristine footage will look great in dev and fail in the demo.
+3. **Never claim or hardcode an accuracy number in docs/comments/README
+   without citing the exact dataset and split it came from.** No bare
+   "96% accurate" claims. Always pair a metric with its eval set.
+4. **Batch inference, don't loop frame-by-frame** through the model —
+   batch the face crops before the forward pass.
+5. **Long-running video processing must be async/job-based, not
+   synchronous in the request handler.** Return a job ID, poll for status.
+   Do not block an HTTP request on a full video's inference.
+6. **Explicitly handle "no face detected" / "multiple faces" / "face too
+   small" as their own states** — never silently default these to a
+   real/fake score.
+7. **Do not scrape or generate face-swap training data from real people
+   without consent.** Use established, properly licensed academic datasets
+   only (Celeb-DF-v2, DFDC preview; FF++ if/when access is granted).
+
+## Code style
+- Type hints on all function signatures.
+- Docstrings explain *why*, not just what, for anything touching model
+  input/output shapes or preprocessing — these are the easiest things to
+  silently break.
+- Format with `black` + `ruff`. No bare `except:`.
+- Keep training code (`/training`) and serving code (`/api`) in separate
+  modules with no import coupling — training scripts should never be a
+  runtime dependency of the API.
+
+## When generating code, prefer
+- Small, testable functions over large pipeline scripts.
+- Config via a single `config.yaml` / pydantic settings object over
+  scattered magic numbers.
+- Logging over print statements once past the notebook-prototyping stage.
+
+## When in doubt
+Default to whatever keeps the eval honest and the pipeline debuggable over
+whatever looks most impressive in a demo.

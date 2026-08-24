@@ -1,0 +1,42 @@
+# Deepfake Face-Swap Detector Configuration
+
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  # Dataset-specific subdirectories
+  celeb_df_v2: data/raw/celeb-df-v2
+  dfdc_preview: data/raw/dfdc-preview
+
+preprocessing:
+  frame_sample_fps: 1.0
+  face_size: 224
+  min_face_size: 40  # pixels, faces smaller than this are skipped
+  imagenet_mean: [0.485, 0.456, 0.406]
+  imagenet_std: [0.229, 0.224, 0.225]
+
+model:
+  backbone: tf_efficientnet_b0
+  num_classes: 1
+  threshold: 0.5
+
+training:
+  epochs: 20
+  batch_size: 32
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  num_workers: 4
+  val_split: 0.15
+  test_split: 0.15
+  seed: 42
+  checkpoint_dir: checkpoints
+
+api:
+  upload_dir: uploads
+  db_path: jobs.db
+  upload_max_mb: 50
+  max_video_duration_sec: 30
+  allowed_extensions: [".mp4", ".avi", ".mov", ".mkv", ".webm"]
+  inference_batch_size: 32
+
+frontend:
+  poll_interval_ms: 2000
